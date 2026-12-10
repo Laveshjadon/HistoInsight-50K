@@ -41,7 +41,8 @@ This way the expensive high-zoom model skips about **90% of the tissue**.
 ### Step 1: Find the tissue and fix the colors
 Most of a slide is empty glass, so I throw it away first.
 - **Tissue mask:** I convert the image to **HSV** color space. Tissue is colorful (high saturation) and glass is grey, so **Otsu thresholding** on saturation separates them.
-- **Color normalization:** different hospitals and scanners stain slides slightly differently. **Macenko normalization** makes all slides look alike, so the model isn't confused by color. A simpler brightness-only option (`--normalization hsv`) is also available.
+- **Color normalization:** different hospitals and scanners stain slides slightly differently. **Macenko normalization** makes all slides look alike, so the model isn't confused by color. A simpler brightness-only option (`--normalization hsv`) is also available: it works in **HSV color space**, rescales the brightness of tissue pixels to a fixed reference, and keeps hue and saturation.
+- **Reproducible:** the same patch always gives the same output, which I checked by running the normalizer twice and comparing the results.
 
 ![Preprocessing](docs/images/preprocessing.jpg)
 *Left to right: the slide, the tissue mask, a raw patch, the same patch after Macenko normalization.*
@@ -63,6 +64,7 @@ Code: [src/02_tumor_detect.py](src/02_tumor_detect.py)
   2. Which of 5 cell types is it (tumor, immune, connective, dead, epithelial)?
   3. Distance maps that show where one nucleus ends and the next begins.
 - **Watershed** uses those distance maps to separate nuclei that touch.
+- **Image to tensor:** images are stored as height x width x channels (**HWC**), but PyTorch expects channels first (**CHW**). torchvision's `to_tensor` converts each patch to CHW and scales pixels to 0-1, then ImageNet mean and std normalization is applied.
 - Results are saved as **GeoJSON**, so they open in QuPath (a pathology tool).
 
 ![Nuclei](docs/images/nuclei_segmentation.jpg)
