@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HistoInsight-50K Viewer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
+  <style>
+    body { margin: 0; height: 100vh; background: #000; font-family: system-ui, sans-serif; }
+    #viewer { position: absolute; inset: 0; }
+    #nuclei { position: absolute; inset: 0; pointer-events: none; }
+    #controls { position: absolute; top: 10px; left: 10px; z-index: 5; padding: 8px 12px; border-radius: 8px;
+                background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 0.85rem; }
+    #controls label { display: block; margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <div id="viewer"><canvas id="nuclei"></canvas></div>
+  <div id="controls">
+    <label><input type="checkbox" id="showHeat" checked> Tumor heatmap</label>
+    <label><input type="checkbox" id="showNuclei" checked> Nuclei contours (zoom in)</label>
+  </div>
+  <script>
+    // This page is a pure viewer. Streamlit embeds it as /?slide=<file name>; analysis is started from Streamlit.
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("nuclei");  // kept by reference: viewer.destroy() empties #viewer
+    const slideId = new URLSearchParams(location.search).get("slide");
+    let viewer, heatItem = null, nuclei = [];
+
+    async function loadSlide(id) {
+      const info = await (await fetch(`/slide/${encodeURIComponent(id)}/info`)).json();
+      viewer = OpenSeadragon({
+        id: "viewer", showNavigator: true,
+        prefixUrl: "https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/images/",
+        tileSources: {
+          width: info.width, height: info.height, tileSize: info.tile_size, tileOverlap: info.overlap,
+          minLevel: 0, maxLevel: info.levels - 1,
+          getTileUrl: (l, x, y) => `/slide/${encodeURIComponent(id)}/tile/${l}/${x}_${y}.jpeg`,
+        },
+      });
+      $("viewer").appendChild(canvas);
+      viewer.addHandler("update-viewport", drawNuclei);
+      await loadOverlays(id);
+    }
+
+    async function loadOverlays(id) {
+      const r = await (await fetch(`/api/v1/slides/${encodeURIComponent(id)}/results`)).json();
+      if (!r.analyzed) return;
+      if (r.heatmap_url) {
+        // The heatmap covers the whole slide, so it is drawn at width 1 (slide width in viewport units).
+        viewer.addTiledImage({
+          tileSource: { type: "image", url: r.heatmap_url }, x: 0, y: 0, width: 1, opacity: 0.4,
+          success: (e) => { heatItem = e.item; heatItem.setOpacity($("showHeat").checked ? 0.4 : 0); },
+        });
+      }
+      if (!r.nuclei_url) return;
+      const gj = await (await fetch(r.nuclei_url)).json();
+      nuclei = gj.features.map((f) => {
+        const ring = f.geometry.coordinates[0], xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+        return { ring, color: f.properties.classification.color, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+      });
+      drawNuclei();
+    }
+
+    function drawNuclei() {
+      const c = canvas, ctx = c.getContext("2d");
+      c.width = c.clientWidth; c.height = c.clientHeight;
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (!viewer || !$("showNuclei").checked || !nuclei.length) return;
+      const vp = viewer.viewport, b = vp.viewportToImageRectangle(vp.getBounds(true));
+      // Contours are unreadable when zoomed out, so only draw below 8 slide pixels per screen pixel.
+      if (b.width / c.width > 8) return;
+      const toScreen = (p) => vp.imageToViewerElementCoordinates(new OpenSeadragon.Point(p[0], p[1]));
+      ctx.lineWidth = 1.5;
+      for (const n of nuclei) {
+        if (n.box[2] < b.x || n.box[0] > b.x + b.width || n.box[3] < b.y || n.box[1] > b.y + b.height) continue;
+        ctx.strokeStyle = `rgb(${n.color.join(",")})`;
+        ctx.beginPath();
+        n.ring.forEach((p, i) => { const q = toScreen(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+        ctx.stroke();
+      }
+    }
+
+    $("showHeat").onchange = () => heatItem && heatItem.setOpacity($("showHeat").checked ? 0.4 : 0);
+    $("showNuclei").onchange = drawNuclei;
+    if (slideId) loadSlide(slideId);
+  </script>
+</body>
+</html>
