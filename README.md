@@ -139,6 +139,18 @@ Run it yourself (no data needed): `python src/compare_unet_vnet.py`
 
 ---
 
+## Live demo
+
+A small web demo runs the **trained nuclei model** on CPU: pick the sample tissue patch or upload your own, and it outlines every nucleus and colors it by cell type. It also shows how the pipeline works and the results above.
+
+```bash
+streamlit run demo/streamlit_app.py
+```
+
+The full pipeline needs a GPU and gigapixel slides, so the demo covers the 40x nuclei step only. It is set up for Streamlit Community Cloud (main file path: `demo/streamlit_app.py`), with its own lightweight `demo/requirements.txt`.
+
+---
+
 ## Project structure
 
 ```
@@ -156,6 +168,10 @@ HistoInsight-50K/
 │   ├── eval_camelyon_slide.py  # scores tumor detection against the pathologist
 │   ├── eval_nuclei_pq.py       # scores the nuclei model (PQ)
 │   └── compare_unet_vnet.py    # 2D U-Net vs 3D V-Net comparison
+├── demo/
+│   ├── streamlit_app.py        # live nuclei demo for Streamlit Cloud
+│   ├── requirements.txt        # lightweight CPU-only requirements for the demo
+│   └── sample_patch.jpg        # sample tissue patch
 ├── models/                     # trained model weights
 ├── docs/images/                # pictures used in this README
 ├── Dockerfile
