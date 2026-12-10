@@ -1,0 +1,15 @@
+# Lightweight requirements for the Streamlit Cloud demo (demo/streamlit_app.py).
+# CPU-only PyTorch keeps the install small; the full project uses ../requirements.txt.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+segmentation-models-pytorch
+opencv-python-headless
+openslide-python
+openslide-bin
+scikit-image
+scipy
+numpy
+pandas
+pillow
+streamlit
