@@ -1,0 +1,8 @@
+# Keep slides, datasets and outputs (tens of GB) out of the image; mount them at runtime instead.
+data/
+*.db
+models/*.onnx
+__pycache__/
+*.pyc
+.git/
+docs/
