@@ -2,6 +2,9 @@
 
 **Finding tumor and counting cells in huge cancer pathology slides, using deep learning.**
 
+![Live nuclei demo](docs/images/demo_nuclei.jpg)
+*The live demo on a lymph node tissue patch: input on the left, nuclei found by the trained model on the right (blue = immune cells, green = stromal, red = tumor). See [Live demo](#live-demo).*
+
 ---
 
 ## The problem (in simple words)
@@ -141,8 +144,7 @@ Run it yourself (no data needed): `python src/compare_unet_vnet.py`
 
 A small web demo runs the **trained nuclei model** on CPU: pick the sample tissue patch or upload your own, and it outlines every nucleus and colors it by cell type. It also shows how the pipeline works and the results above.
 
-![Live nuclei demo](docs/images/demo_nuclei.jpg)
-*The demo on a lymph node tissue patch with Macenko normalization: input on the left, nuclei found on the right (blue = immune cells, green = stromal, red = tumor).*
+The screenshot at the top of this page shows the demo; here are its counts for the same patch:
 
 ![Demo counts](docs/images/demo_counts.jpg)
 *The counts for the same patch: 311 nuclei found in about 1 second on CPU, mostly immune cells, as expected in a lymph node.*
